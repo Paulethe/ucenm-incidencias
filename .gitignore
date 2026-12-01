@@ -1,0 +1,29 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+.vscode/
+*.log
+TestResults/
+
+# Secretos y configuracion local (NUNCA subir)
+.env
+appsettings.Development.json
+appsettings.Local.json
+secrets.json
+
+# Archivos subidos por los usuarios (fotos y videos)
+api/src/Incidencias.Api/uploads/
+uploads/
+
+# Android
+app-android/**/build/
+app-android/.gradle/
+app-android/local.properties
+app-android/.idea/
+*.iml
+*.apk
+*.aab
+.DS_Store
