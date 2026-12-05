@@ -1,4 +1,6 @@
+using Incidencias.Application.Interfaces;
 using Incidencias.Infrastructure.Persistence;
+using Incidencias.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,7 +20,10 @@ public static class DependencyInjection
             options.UseSqlServer(connectionString, sql =>
                 sql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName)));
 
-        // Aqui se registraran despues los repositorios y la implementacion de IFileStorage.
+        services.AddScoped<IIncidenciaRepository, IncidenciaRepository>();
+        services.AddScoped<ICategoriaRepository, CategoriaRepository>();
+
+        // Pendiente: registrar IFileStorage (almacenamiento de archivos en disco).
         return services;
     }
 }
