@@ -1,6 +1,7 @@
 using Incidencias.Application.Interfaces;
 using Incidencias.Infrastructure.Persistence;
 using Incidencias.Infrastructure.Repositories;
+using Incidencias.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,7 +24,26 @@ public static class DependencyInjection
         services.AddScoped<IIncidenciaRepository, IncidenciaRepository>();
         services.AddScoped<ICategoriaRepository, CategoriaRepository>();
 
-        // Pendiente: registrar IFileStorage (almacenamiento de archivos en disco).
+        services.AddSingleton<IFileStorage>(new LocalFileStorage(LeerOpcionesDeArchivos(configuration)));
+
         return services;
+    }
+
+    // Seccion opcional "FileStorage" en la configuracion; si falta, se usan los valores por defecto.
+    private static FileStorageOptions LeerOpcionesDeArchivos(IConfiguration configuration)
+    {
+        var opciones = new FileStorageOptions();
+
+        var raiz = configuration["FileStorage:RootPath"];
+        if (!string.IsNullOrWhiteSpace(raiz))
+            opciones.RootPath = raiz;
+
+        if (long.TryParse(configuration["FileStorage:MaxImageBytes"], out var maxImagen))
+            opciones.MaxImageBytes = maxImagen;
+
+        if (long.TryParse(configuration["FileStorage:MaxVideoBytes"], out var maxVideo))
+            opciones.MaxVideoBytes = maxVideo;
+
+        return opciones;
     }
 }
