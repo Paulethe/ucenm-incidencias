@@ -1,0 +1,186 @@
+# Pruebas de la API. Funciona con Visual Studio y con la extension "REST Client" de VS Code.
+# 1) Inicia la API (dotnet run).  2) Ejecuta cada peticion con el enlace "Send Request".
+#
+# Para subir archivos crea la carpeta "samples" junto a este archivo y coloca ahi:
+#   foto.jpg   (menos de 5 MB)      video.mp4  (menos de 30 MB)
+#   falso.jpg  (un texto renombrado a .jpg, para probar el 415)
+
+@host = http://localhost:5080
+@id = 1
+
+### Salud de la API
+GET {{host}}/health
+
+### ---------------- CATEGORIAS ----------------
+GET {{host}}/api/categorias
+
+### ---------------- CRUD ----------------
+
+### Crear incidencia valida -> 201 con encabezado Location
+POST {{host}}/api/incidencias
+Content-Type: application/json
+
+{
+  "titulo": "Proyector dañado",
+  "descripcion": "El proyector del aula no enciende y la sala queda sin equipo.",
+  "categoriaId": 4,
+  "edificio": "B",
+  "aula": "204",
+  "prioridad": "Alta",
+  "reportadoPor": "Paula Pérez"
+}
+
+### Crear con datos invalidos (titulo vacio, descripcion corta, categoria 0) -> 400
+POST {{host}}/api/incidencias
+Content-Type: application/json
+
+{
+  "titulo": "",
+  "descripcion": "corta",
+  "categoriaId": 0,
+  "edificio": "B",
+  "aula": "204",
+  "prioridad": "Alta",
+  "reportadoPor": "Paula Pérez"
+}
+
+### Crear con categoria inexistente -> 400
+POST {{host}}/api/incidencias
+Content-Type: application/json
+
+{
+  "titulo": "Prueba",
+  "descripcion": "Descripcion con mas de diez caracteres.",
+  "categoriaId": 999,
+  "edificio": "A",
+  "aula": "101",
+  "prioridad": "Media",
+  "reportadoPor": "Paula Pérez"
+}
+
+### Lista paginada
+GET {{host}}/api/incidencias?page=1&pageSize=10
+
+### Busqueda por texto
+GET {{host}}/api/incidencias?search=proyector
+
+### Filtros por estado, prioridad y categoria
+GET {{host}}/api/incidencias?estado=Abierta&prioridad=Alta&categoriaId=4
+
+### Estado invalido en el filtro -> 400
+GET {{host}}/api/incidencias?estado=Inexistente
+
+### Resumen por estado
+GET {{host}}/api/incidencias/resumen
+
+### Detalle
+GET {{host}}/api/incidencias/{{id}}
+
+### Detalle de una incidencia que no existe -> 404
+GET {{host}}/api/incidencias/99999
+
+### Actualizar (PUT)
+PUT {{host}}/api/incidencias/{{id}}
+Content-Type: application/json
+
+{
+  "titulo": "Proyector dañado (actualizado)",
+  "descripcion": "El proyector del aula no enciende y la sala queda sin equipo.",
+  "categoriaId": 4,
+  "edificio": "B",
+  "aula": "205",
+  "prioridad": "Media",
+  "reportadoPor": "Paula Pérez"
+}
+
+### ---------------- ESTADO ----------------
+
+### Abierta -> EnProceso (valido)
+PATCH {{host}}/api/incidencias/{{id}}/estado
+Content-Type: application/json
+
+{ "estado": "EnProceso" }
+
+### Transicion invalida (EnProceso -> Abierta) -> 400
+PATCH {{host}}/api/incidencias/{{id}}/estado
+Content-Type: application/json
+
+{ "estado": "Abierta" }
+
+### EnProceso -> Resuelta (valido; asigna fechaResolucion)
+PATCH {{host}}/api/incidencias/{{id}}/estado
+Content-Type: application/json
+
+{ "estado": "Resuelta" }
+
+### Editar una incidencia Resuelta -> 409
+PUT {{host}}/api/incidencias/{{id}}
+Content-Type: application/json
+
+{
+  "titulo": "No deberia poder editarse",
+  "descripcion": "Esta incidencia ya esta resuelta y no se puede editar.",
+  "categoriaId": 4,
+  "edificio": "B",
+  "aula": "205",
+  "prioridad": "Baja",
+  "reportadoPor": "Paula Pérez"
+}
+
+### Eliminar una incidencia Resuelta -> 409
+DELETE {{host}}/api/incidencias/{{id}}
+
+### ---------------- IMAGEN (usa una incidencia que NO este Resuelta) ----------------
+
+### Subir imagen valida -> 200
+PUT {{host}}/api/incidencias/{{id}}/imagen
+Content-Type: multipart/form-data; boundary=----Limite
+
+------Limite
+Content-Disposition: form-data; name="archivo"; filename="foto.jpg"
+Content-Type: image/jpeg
+
+< ./samples/foto.jpg
+------Limite--
+
+### Subir un texto disfrazado de .jpg -> 415
+PUT {{host}}/api/incidencias/{{id}}/imagen
+Content-Type: multipart/form-data; boundary=----Limite
+
+------Limite
+Content-Disposition: form-data; name="archivo"; filename="falso.jpg"
+Content-Type: image/jpeg
+
+< ./samples/falso.jpg
+------Limite--
+
+### Obtener la imagen
+GET {{host}}/api/incidencias/{{id}}/imagen
+
+### Eliminar la imagen -> 204
+DELETE {{host}}/api/incidencias/{{id}}/imagen
+
+### ---------------- VIDEO ----------------
+
+### Subir video valido -> 200
+PUT {{host}}/api/incidencias/{{id}}/video
+Content-Type: multipart/form-data; boundary=----Limite
+
+------Limite
+Content-Disposition: form-data; name="archivo"; filename="video.mp4"
+Content-Type: video/mp4
+
+< ./samples/video.mp4
+------Limite--
+
+### Pedir un fragmento del video (soporte de rangos) -> 206
+GET {{host}}/api/incidencias/{{id}}/video
+Range: bytes=0-1023
+
+### Eliminar el video -> 204
+DELETE {{host}}/api/incidencias/{{id}}/video
+
+### ---------------- ELIMINAR ----------------
+
+### Eliminar una incidencia no resuelta -> 204 (cambia @id por una que lo este)
+DELETE {{host}}/api/incidencias/{{id}}
